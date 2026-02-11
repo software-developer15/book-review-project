@@ -16,17 +16,21 @@ let books = {
 /* ---------------- USER DATA ---------------- */
 let users = [];
 
-/* Task 1: Get all books */
+/* ---------------- TASK 1 ---------------- */
+/* Get all books */
 app.get("/books", (req, res) => {
   res.json(books);
 });
 
-/* Task 2: Get book by ISBN */
+/* ---------------- TASK 2 ---------------- */
+/* Get book by ISBN */
 app.get("/books/isbn/:isbn", (req, res) => {
-  res.json(books[req.params.isbn]);
+  const book = books[req.params.isbn];
+  book ? res.json(book) : res.status(404).json({ message: "Book not found" });
 });
 
-/* Task 3: Get books by Author */
+/* ---------------- TASK 3 ---------------- */
+/* Get books by Author */
 app.get("/books/author/:author", (req, res) => {
   let result = {};
   for (let key in books) {
@@ -37,7 +41,8 @@ app.get("/books/author/:author", (req, res) => {
   res.json(result);
 });
 
-/* Task 4: Get books by Title */
+/* ---------------- TASK 4 ---------------- */
+/* Get books by Title */
 app.get("/books/title/:title", (req, res) => {
   let result = {};
   for (let key in books) {
@@ -48,73 +53,112 @@ app.get("/books/title/:title", (req, res) => {
   res.json(result);
 });
 
-/* Task 5: Get book review */
+/* ---------------- TASK 5 ---------------- */
+/* Get book review */
 app.get("/books/review/:isbn", (req, res) => {
-  res.json(books[req.params.isbn].reviews);
+  const book = books[req.params.isbn];
+  book
+    ? res.json(book.reviews)
+    : res.status(404).json({ message: "Book not found" });
 });
 
-/* Task 6: Register new user */
+/* ---------------- TASK 6 ---------------- */
+/* Add new book */
+app.post("/books", (req, res) => {
+  const { isbn, title, author } = req.body;
+
+  if (!isbn || !title || !author) {
+    return res.status(400).json({ message: "Missing fields" });
+  }
+
+  if (books[isbn]) {
+    return res.json({ message: "Book already exists" });
+  }
+
+  books[isbn] = { title, author, reviews: {} };
+
+  res.json({ message: "Book added successfully" });
+});
+
+/* ---------------- TASK 7 ---------------- */
+/* Register new user */
 app.post("/register", (req, res) => {
   users.push(req.body);
   res.json({ message: "User registered successfully" });
 });
 
-/* Task 7: Login user */
+/* ---------------- TASK 8 ---------------- */
+/* Login user */
 app.post("/login", (req, res) => {
   const user = users.find(
     u => u.username === req.body.username && u.password === req.body.password
   );
-  res.json(
-    user ? { message: "Login successful" } : { message: "Invalid credentials" }
-  );
+
+  user
+    ? res.json({ message: "Login successful" })
+    : res.status(401).json({ message: "Invalid credentials" });
 });
 
-/* Task 8: Add / Modify review */
+/* ---------------- TASK 9 ---------------- */
+/* Add / Modify review */
 app.put("/review/:isbn", (req, res) => {
-  books[req.params.isbn].reviews[req.body.username] = req.body.review;
+  const book = books[req.params.isbn];
+
+  if (!book) {
+    return res.status(404).json({ message: "Book not found" });
+  }
+
+  book.reviews[req.body.username] = req.body.review;
+
   res.json({ message: "Review added/updated successfully" });
 });
 
-/* Task 9: Delete review */
+/* ---------------- TASK 10 ---------------- */
+/* Delete review */
 app.delete("/review/:isbn/:username", (req, res) => {
-  delete books[req.params.isbn].reviews[req.params.username];
+  const book = books[req.params.isbn];
+
+  if (!book) {
+    return res.status(404).json({ message: "Book not found" });
+  }
+
+  delete book.reviews[req.params.username];
+
   res.json({ message: "Review deleted successfully" });
 });
 
-/* ---------------- TASK 10–14 (AXIOS) ---------------- */
+/* ---------------- TASK 11–14 (AXIOS) ---------------- */
 
 async function runFinalTasks() {
   try {
-    // Task 10
+    // Task 11
     const allBooks = await axios.get("http://localhost:3000/books");
-    console.log("\nTask 10 - Async Callback Books:");
+    console.log("\nTask 10 - Get all Books:");
     console.log(allBooks.data);
 
-    // Task 11
+    // Task 12
     axios
       .get("http://localhost:3000/books/isbn/111")
       .then(res => {
-        console.log("\nTask 11 - Search by ISBN (Promise):");
+        console.log("\nTask 11 - Search by ISBN:");
         console.log(res.data);
       });
 
-    // Task 12
+    // Task 13
     const authorBooks = await axios.get(
       "http://localhost:3000/books/author/John"
     );
     console.log("\nTask 12 - Search by Author:");
     console.log(authorBooks.data);
 
-    // Task 13
+    // Task 14
     const titleBooks = await axios.get(
       "http://localhost:3000/books/title/Node Basics"
     );
     console.log("\nTask 13 - Search by Title:");
     console.log(titleBooks.data);
 
-    // Task 14 (Final confirmation)
-    console.log("\nTask 14 - Axios tasks completed successfully ✅");
-
+    console.log("\n✅ Axios tasks completed successfully");
   } catch (error) {
     console.log("Error:", error.message);
   }
@@ -122,6 +166,6 @@ async function runFinalTasks() {
 
 /* ---------------- SERVER START ---------------- */
 app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+  console.log(`🚀 Server running on port ${PORT}`);
   runFinalTasks();
 });
